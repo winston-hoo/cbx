@@ -1,0 +1,20 @@
+# 运行时数据：GUI 的 WebView2 用户目录（位于 exe 同目录）
+/cbx-gui-data/
+# 浏览器回退模式的临时 profile（如出现在项目内）
+/*-data/
+*-profile/
+*-prof/
+# 辅助工具的本机构建产物（根目录的 cbx.exe / cbx-gui.exe 发布二进制仍被跟踪）
+/tools/cryptobench/cryptobench.exe
+# 本机测试产物与临时文件
+*.log
+*.tmp
+*.bak
+*.cbx
+*.cbx2
+*.recovery.json
+/.cache/
+/.tools/
+/node_modules/
+.idea/
+.vscode/

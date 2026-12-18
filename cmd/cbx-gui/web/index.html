@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CBX 加密工具</title>
+<style>
+:root{
+  --bg:#eef1f7; --panel:#ffffff; --ink:#18202f; --muted:#6b7688; --line:#e2e7f0;
+  --brand:#2f5bea; --brand-ink:#1e3fb8; --brand-soft:#eaf0ff;
+  --ok:#0f9d58; --ok-soft:#e9f8f0; --bad:#d93025; --bad-soft:#fef1ef;
+  --warn:#b45309; --warn-soft:#fff7e8;
+  --radius:14px; --radius-sm:10px;
+  --mono:"Cascadia Mono","Consolas","SFMono-Regular",Menlo,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{height:100%}
+body{margin:0;font:14px/1.6 "Microsoft YaHei UI","Microsoft YaHei","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;user-select:none;overflow:hidden}
+input,textarea,select,button{font:inherit;color:inherit}
+input,textarea,.selectable,code,.mono{user-select:text}
+::selection{background:#c7d6ff}
+
+.app{display:flex;height:100vh}
+
+/* ---------- sidebar ---------- */
+.side{width:238px;flex:none;background:#141b2c;color:#c9d2e6;display:flex;flex-direction:column;padding:22px 14px 18px}
+.brand{display:flex;align-items:center;gap:11px;padding:2px 8px 22px}
+.logo{width:40px;height:40px;flex:none;border-radius:11px;background:linear-gradient(135deg,#4a78ff,#2f5bea);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(47,91,234,.45)}
+.logo svg{width:22px;height:22px}
+.brand-name{font-size:16px;font-weight:700;color:#fff;letter-spacing:.5px;line-height:1.25}
+.brand-sub{font-size:11.5px;color:#8794b3;letter-spacing:.3px}
+nav{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.nav-item{display:flex;align-items:center;gap:11px;width:100%;border:0;background:transparent;color:#aeb9d3;text-align:left;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:600;transition:background .15s,color .15s}
+.nav-item svg{width:18px;height:18px;flex:none;opacity:.85}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#e3e9f6}
+.nav-item.on{background:linear-gradient(90deg,rgba(74,120,255,.30),rgba(74,120,255,.10));color:#fff;box-shadow:inset 3px 0 0 #5b8def}
+.nav-item.on svg{opacity:1}
+.side-foot{margin-top:auto;padding:14px 10px 0;border-top:1px solid rgba(255,255,255,.08);font-size:12px;color:#7f8cab;line-height:1.55}
+.sf-row{display:flex;justify-content:space-between;margin-bottom:8px;color:#9fabc7}
+.sf-label{color:#7f8cab;margin-bottom:2px}
+.sf-dir{font-family:var(--mono);font-size:11px;color:#a9b5d1;word-break:break-all;line-height:1.45}
+
+/* ---------- main ---------- */
+main{flex:1;min-width:0;overflow-y:auto;padding:30px 36px 44px}
+main::-webkit-scrollbar{width:11px}
+main::-webkit-scrollbar-thumb{background:#c5cede;border-radius:8px;border:3px solid var(--bg)}
+main::-webkit-scrollbar-thumb:hover{background:#aab5c9}
+.page{max-width:880px;margin:0 auto}
+.page-head{margin-bottom:18px}
+.page-head h1{margin:0 0 6px;font-size:23px;font-weight:700;letter-spacing:.3px;display:flex;align-items:center;gap:10px}
+.page-head h1 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 4px rgba(47,91,234,.15)}
+.page-head p{margin:0;color:var(--muted);font-size:13.5px}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 24px 20px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 6px 20px -12px rgba(16,24,40,.08)}
+.row{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;align-items:start;padding:13px 0}
+@media (max-width:980px){
+  main{padding:22px 22px 36px}
+  .row{grid-template-columns:96px minmax(0,1fr);gap:10px}
+}
+.row + .row{border-top:1px solid #f0f3f8}
+.row > label.rl{padding-top:8px;color:#394559;font-weight:600;font-size:13.5px}
+.ctl{min-width:0}
+.field{display:flex;gap:8px;align-items:stretch}
+.field input[type=text],.field input[type=password],.field select{flex:1;min-width:0}
+input[type=text],input[type=password],textarea,select{width:100%;border:1px solid #d3dae6;border-radius:var(--radius-sm);padding:8px 12px;background:#fff;color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s;line-height:1.5}
+input[type=text]:focus,input[type=password]:focus,textarea:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(47,91,234,.16)}
+input:disabled,select:disabled,textarea:disabled{background:#f4f6fa;color:#8b95a7;cursor:not-allowed}
+input::placeholder,textarea::placeholder{color:#a3adbd}
+textarea{resize:vertical;min-height:70px;font-family:var(--mono);font-size:13px;line-height:1.5}
+select{cursor:pointer;padding-right:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #d3dae6;background:#fff;color:#26324a;border-radius:10px;padding:8px 15px;font-weight:600;font-size:13.5px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,box-shadow .15s,opacity .15s;flex:none}
+.btn:hover:not(:disabled){background:#f4f6fb;border-color:#bcc7d9}
+.btn:active:not(:disabled){transform:translateY(.5px)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.primary{background:linear-gradient(180deg,#3a66f2,#2f5bea);border-color:#2f5bea;color:#fff;box-shadow:0 2px 8px -2px rgba(47,91,234,.55)}
+.btn.primary:hover:not(:disabled){background:linear-gradient(180deg,#2f5bea,#2449c9);border-color:#2449c9}
+.btn.ghost{background:transparent}
+.btn.danger{color:#c5221f;border-color:#f0c4c0;background:#fff}
+.btn.danger:hover:not(:disabled){background:#fef3f2;border-color:#e9a7a2}
+.btn.solid-danger{background:#d93025;border-color:#d93025;color:#fff}
+.btn.solid-danger:hover:not(:disabled){background:#b9251b;border-color:#b9251b}
+.btn.sm{padding:5px 11px;font-size:12.5px;border-radius:8px}
+.eye{padding:0 11px;font-size:12.5px;color:#4b5a75;min-width:54px}
+
+.file-meta{margin-top:6px;font-size:12.5px;color:var(--muted);min-height:18px;word-break:break-all}
+.file-meta.ok{color:#0c7a44}
+.file-meta.bad{color:var(--bad)}
+.hint{color:var(--muted);font-size:12.5px;margin-top:6px;line-height:1.6}
+.hint code{font-family:var(--mono);background:#f1f4f9;border-radius:5px;padding:1px 6px;font-size:12px}
+
+.check{display:flex;align-items:flex-start;gap:9px;cursor:pointer;padding:7px 0;color:#334055;font-size:13.5px}
+.check input{margin-top:4px;accent-color:var(--brand);width:15px;height:15px;flex:none}
+.check b{font-weight:600}
+.check small{display:block;color:var(--muted);font-size:12px;line-height:1.55;margin-top:1px}
+
+.kdf-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kdf{display:flex;gap:10px;border:1px solid var(--line);border-radius:12px;padding:11px 13px;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+.kdf:hover{border-color:#c3cfe6}
+.kdf input{margin-top:3px;accent-color:var(--brand);flex:none}
+.kdf b{display:block;font-size:13.5px}
+.kdf span{display:block;color:#4b5a75;font-size:12px;line-height:1.5}
+.kdf em{display:block;font-style:normal;color:var(--muted);font-size:11.5px;line-height:1.5;margin-top:2px}
+.kdf:has(input:checked){border-color:var(--brand);background:var(--brand-soft);box-shadow:0 0 0 1px rgba(47,91,234,.25)}
+
+.pw-strength{display:flex;align-items:center;gap:10px;margin-top:7px;min-height:18px;flex-wrap:wrap;row-gap:3px}
+.pw-bars{display:flex;gap:4px;flex:0 0 110px}
+.pw-bars i{height:4px;flex:1;border-radius:3px;background:#e1e6ef}
+.pw-bars i.on{background:var(--brand)}
+.pw-bars.s1 i.on{background:#d93025}.pw-bars.s2 i.on{background:#e8710a}.pw-bars.s3 i.on{background:#c99a06}.pw-bars.s4 i.on{background:#2da44e}.pw-bars.s5 i.on{background:#0c7a44}
+.pw-text{font-size:12px;color:var(--muted);flex:1 1 auto;min-width:0;line-height:1.5}
+
+.seg{display:inline-flex;background:#edf0f6;padding:3px;border-radius:10px;gap:2px}
+.seg button{border:0;background:transparent;padding:6px 14px;border-radius:8px;font-weight:600;font-size:13px;color:#4a5568;cursor:pointer;white-space:nowrap}
+.seg button:hover:not(:disabled):not(.on){color:var(--ink)}
+.seg button.on{background:#fff;color:var(--brand-ink);box-shadow:0 1px 3px rgba(16,24,40,.14)}
+.seg button:disabled{opacity:.38;cursor:not-allowed}
+
+.form-foot{display:flex;align-items:center;gap:12px;padding-top:16px;margin-top:4px;border-top:1px dashed #dde3ee}
+.form-foot .grow{flex:1}
+.spacer{height:10px}
+
+/* ---------- progress ---------- */
+.progress{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px 22px 16px;margin-top:16px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.p-head{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.spinner{width:16px;height:16px;border-radius:50%;border:2.5px solid #d2ddf5;border-top-color:var(--brand);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+#insProgress .spinner{border-top-color:var(--brand)}
+.p-phase{font-weight:600;font-size:13.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-pct{font-family:var(--mono);font-size:13px;color:var(--brand-ink);font-weight:600}
+.bar{height:8px;border-radius:5px;background:#e5eaf4;overflow:hidden}
+.bar > i{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,#2f5bea,#6d93f5);transition:width .12s linear}
+.p-meta{display:flex;justify-content:space-between;align-items:center;margin-top:9px;color:var(--muted);font-size:12.5px;font-family:var(--mono)}
+.p-meta .btn{font-family:inherit}
+
+/* ---------- result ---------- */
+.result{margin-top:16px;border-radius:var(--radius);padding:18px 22px;border:1px solid var(--line);background:#fff;user-select:text}
+.result.ok{border-color:#bfe3cf;background:#f7fcf9}
+.result.err{border-color:#f2c4bf;background:#fef7f6}
+.result.neutral{border-color:#d7deea;background:#f8fafc}
+.r-head{display:flex;align-items:center;gap:10px;font-size:15px;margin-bottom:4px}
+.r-ico{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none;color:#fff}
+.result.ok .r-ico{background:#1a9c5b}
+.result.err .r-ico{background:#d93025}
+.result.neutral .r-ico{background:#7b879c}
+.result.err .r-head{color:#a51c16}
+.result.neutral .r-head{color:#465268}
+.r-msg{margin:6px 2px 0 34px;color:#5a6579;font-size:13.5px;word-break:break-all}
+.result.err .r-msg{color:#9b2c23}
+
+.kvs{margin-top:10px;border-top:1px solid rgba(20,40,80,.08)}
+.kv{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;padding:7px 0;font-size:13.5px;border-bottom:1px solid rgba(20,40,80,.06)}
+.kv:last-child{border-bottom:0}
+.kv .k{color:var(--muted)}
+.kv .v{color:var(--ink);font-weight:500;word-break:break-all}
+.kv .v.mono{font-family:var(--mono);font-size:12.5px;font-weight:400}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+
+.notice{margin-top:12px;border-radius:11px;padding:11px 14px;font-size:13px;line-height:1.6}
+.notice.warn{background:var(--warn-soft);border:1px solid #f3d9a8;color:#7a4a06}
+.notice.info{background:#eff4ff;border:1px solid #cbd9ff;color:#26408f}
+.notice b{font-weight:700}
+.keybox{margin:10px 0 2px;background:#101827;color:#dbe6ff;border-radius:11px;padding:12px 15px;font-family:var(--mono);font-size:15px;letter-spacing:.6px;line-height:1.55;word-break:break-all;user-select:text;border:1px solid #1f2b44}
+.keybox.light{background:#fff;color:#1b2a4a;border:1px dashed #c4cfe4;font-size:13.5px}
+
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);background:#1a2335;color:#fff;padding:9px 18px;border-radius:10px;font-size:13.5px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 8px 24px rgba(10,20,40,.3);z-index:50;max-width:80vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.ok{background:#146c43}
+.toast.bad{background:#b3261e}
+
+/* ---------- modal ---------- */
+.modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:60;padding:24px}
+.modal{background:#fff;border-radius:16px;width:min(440px,100%);padding:22px 24px 18px;box-shadow:0 20px 60px rgba(10,20,45,.35)}
+.modal h3{margin:0 0 8px;font-size:16.5px}
+.modal .m-body{color:#4a5568;font-size:13.5px;line-height:1.65;white-space:pre-wrap;word-break:break-all;max-height:46vh;overflow:auto;user-select:text}
+.modal .m-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4" fill="#fff" stroke="none"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">CBX 加密工具</div>
+        <div class="brand-sub">文件加密 · 解密 · 校验</div>
+      </div>
+    </div>
+    <nav>
+      <button type="button" class="nav-item on" data-page="encrypt">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <span>加密文件</span>
+      </button>
+      <button type="button" class="nav-item" data-page="decrypt">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.6-1.8"/><path d="M12 14.5v2.5"/></svg>
+        <span>解密文件</span>
+      </button>
+      <button type="button" class="nav-item" data-page="verify">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.6c0 4.6-3.1 8.2-7.5 9.4-4.4-1.2-7.5-4.8-7.5-9.4V6z"/><path d="M8.7 12.2l2.3 2.3 4.3-4.5"/></svg>
+        <span>校验完整性</span>
+      </button>
+      <button type="button" class="nav-item" data-page="inspect">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg>
+        <span>查看信息</span>
+      </button>
+    </nav>
+    <div class="side-foot">
+      <div class="sf-row"><span>版本</span><span id="appVer">—</span></div>
+      <div class="sf-label">默认恢复记录目录</div>
+      <div class="sf-dir" id="appRecDir">—</div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- ============ 加密 ============ -->
+    <section class="page" id="page-encrypt">
+      <div class="page-head">
+        <h1><span class="dot"></span>加密文件</h1>
+        <p>将任意文件加密为 CBX2 容器。文件内容与原始文件名都会受到认证加密保护。</p>
+      </div>
+      <div class="card">
+        <div class="row">
+          <label class="rl" for="encInput">要加密的文件</label>
+          <div class="ctl">
+            <div class="field">
+              <input type="text" id="encInput" class="selectable" spellcheck="false" autocomplete="off" placeholder="选择文件，或直接输入完整路径">
+              <button type="button" class="btn" id="encPick">选择文件…</button>
+            </div>
+            <div class="file-meta" id="encInfo"></div>
+          </div>
+        </div>
+        <div class="row">
+          <label class="rl" for="encOutput">输出位置</label>
+          <div class="ctl">
+            <div class="field">
+              <input type="text" id="encOutput" class="selectable" spellcheck="false" autocomplete="off" placeholder="留空则保存为「原文件名.cbx2」">
+              <button type="button" class="btn" id="encOutputPick">另存为…</button>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <label class="rl" for="encPwd">加密密码</label>
+          <div class="ctl">
+            <div class="field">
+              <input type="password" id="encPwd" autocomplete="off" spellcheck="false" placeholder="请输入密码">
+              <button type="button" class="btn eye" id="encPwdEye">显示</button>
+            </div>
+            <div class="pw-strength">
+              <div class="pw-bars" id="encPwBars"><i></i><i></i><i></i><i></i><i></i></div>
+              <span class="pw-text" id="encPwText">建议使用 12 位以上、包含大小写字母、数字与符号的密码</span>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <label class="rl" for="encPwd2">确认密码</label>
+          <div class="ctl">
+            <div class="field">
+              <input type="password" id="encPwd2" autocomplete="off" spellcheck="false" placeholder="再次输入密码">
+              <button type="button" class="btn eye" id="encPwd2Eye">显示</button>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <label class="rl">密钥派生强度</label>
+          <div class="ctl">
+            <div class="kdf-grid" id="encKdfGrid">
+              <label class="kdf">
+                <input type="radio" name="encKdf" value="standard" checked>
+                <div><b>标准</b><span>Argon2id · 64 MB 内存 · 3 次迭代</span><em>推荐：日常加密，速度与安全兼顾</em></div>
+              </label>
+              <label class="kdf">
+                <input type="radio" name="encKdf" value="strong">
+                <div><b>强</b><span>Argon2id · 256 MB 内存 · 4 次迭代</span><em>更抗暴力破解，占用更多内存与时间</em></div>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <label class="rl" for="encChunk">分块大小</label>
+          <div class="ctl">
+            <div class="field">
+              <select id="encChunk">
+                <option value="64K">64 KB</option>
+                <option value="256K">256 KB</option>
+                <option value="1M" selected>1 MB（默认）</option>
+                <option value="4M">4 MB</option>
+                <option value="16M">16 MB</option>
+                <option value="64M">64 MB</option>
+              </select>
+            </div>
+            <div class="hint">文件按块独立认证；分块越大，大文件吞吐越高。</div>
+          </div>
+        </div>
+        <div class="row">
+          <label class="rl">恢复选项</label>
+          <div class="ctl">
+            <label class="check">
+              <input type="checkbox" id="encRecovery" checked>
+              <span><b>同时生成恢复记录与恢复密钥</b><small>忘记密码时，可凭恢复记录或恢复密钥解锁。恢复记录保存在本机，恢复密钥只显示一次，请妥善保管。</small></span>
+            </label>
+            <div id="encRecWrap">
+              <div class="field">
+                <input type="text" id="encRecDir" class="selectable" spellcheck="false" autocomplete="off" placeholder="恢复记录保存目录（留空使用默认目录）">
+                <button type="button" class="btn" id="encRecDirPick">选择目录…</button>
+              </div>
+              <div class="hint">注意：任何持有恢复记录或恢复密钥的人，无需密码即可解密该文件。</div>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <label class="rl">完成后</label>
+          <div class="ctl">
+            <label class="check">
+              <input type="checkbox" id="encRemove">
+              <span><b>加密成功后删除源文件</b><small>仅在加密文件成功写出后删除。请先确认已牢记密码或已保存恢复密钥。</small></span>
+            </label>
+          </div>
+        </div>
+        <div class="form-foot">
+          <span class="grow hint" style="margin:0">加密前请确认已备份重要数据，并牢记密码。</span>
+          <button type="button" class="btn primary" id="encStart">开始加密</button>
+        </div>
+      </div>
+      <div class="progress" id="encProgress" hidden>
+        <div class="p-head"><span class="spinner"></span><span class="p-phase" id="encPhase">准备中…</span><span class="p-pct" id="encPct"></span></div>
+        <div class="bar"><i id="encBar"></i></div>
+        <div class="p-meta"><span id="encBytes"></span><span id="encTime"></span></div>
+        <div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="btn danger sm" id="encCancel">取消</button></div>
+      </div>
+      <div class="result" id="encResult" hidden></div>
+    </section>
+
+    <!-- ============ 解密 ============ -->
+    <section class="page" id="page-decrypt" hidden>
+      <div class="page-head">
+        <h1><span class="dot"></span>解密文件</h1>
+        <p>使用密码、恢复记录或恢复密钥，把 CBX2 / CBX1 加密文件还原为原始文件。</p>
+      </div>
+      <div class="card">
+        <div class="row">
+          <label class="rl" for="decInput">加密文件</label>
+          <div class="ctl">
+            <div class="field">
+              <input type="text" id="decInput" class="selectable" spellcheck="false" autocomplete="off" placeholder="选择 .cbx2 / .cbx 文件，或直接输入完整路径">
+              <button type="button" class="btn" id="decPick">选择文件…</button>
+            </div>
+            <div class="file-meta" id="decInfo"></div>
+            <div class="hint" id="decLegacyNote" hidden>检测到旧版 CBX1 格式：仅支持使用密码解锁，不支持恢复记录与恢复密钥。</div>
+          </div>
+        </div>
+        <div class="row">
+          <label class="rl" for="decOutput">输出位置</label>
+          <div class="ctl">
+            <div class="field">
+              <input type="text" id="decOutput" class="selectable" spellcheck="false" autocomplete="off" placeholder="留空则还原到「原文件名」">
+              <button type="button" class="btn" id="decOutputPick">另存为…</button>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <label class="rl">解锁方式</label>
+          <div class="ctl">
+            <div class="seg" id="decMode">
+              <button type="button" data-mode="password">密码</button>
+              <button type="button" data-mode="recoveryFile">恢复记录文件</button>
+              <button type="button" data-mode="recoveryKey">恢复密钥</button>
+            </div>
+          </div>
+        </div>
+        <div id="decCreds">
+          <div data-cred="password">
+            <div class="row">
+              <label class="rl" for="decPwd">密码</label>
+              <div class="ctl">
+                <div class="field">
+                  <input type="password" id="decPwd" autocomplete="off" spellcheck="false" placeholder="请输入加密密码">
+                  <button type="button" class="btn eye" id="decPwdEye">显示</button>
+                </div>
+                <label class="check">
+                  <input type="checkbox" id="decAutoFallback" checked>
+                  <span><b>密码不正确时，自动尝试本机保存的恢复记录</b><small>仅当本机恢复目录中存在与此文件匹配的恢复记录时才会生效。</small></span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div data-cred="recoveryFile" hidden>
+            <div class="row">
+              <label class="rl" for="decRecFile">恢复记录文件</label>
+              <div class="ctl">
+                <div class="field">
+                  <input type="text" id="decRecFile" class="selectable" spellcheck="false" autocomplete="off" placeholder="选择 *.recovery.json 恢复记录或纯恢复密钥文件">
+                  <button type="button" class="btn" id="decRecFilePick">选择文件…</button>
+                </div>
+                <div class="hint">恢复记录中不含密码，但可单独解锁对应文件，请像保管密钥一样保管它。</div>
+              </div>
+            </div>
+          </div>
+          <div data-cred="recoveryKey" hidden>
+            <div class="row">
+              <label class="rl" for="decRecKey">恢复密钥</label>
+              <div class="ctl">
+                <textarea id="decRecKey" spellcheck="false" autocomplete="off" placeholder="粘贴恢复密钥，例如 XXXX-XXXX-XXXX-…（不区分大小写，可带连字符）"></textarea>
+                <div class="hint">恢复密钥是一串 52 位的 Crockford Base32 字符，可包含连字符与空格。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <label class="rl">完成后</label>
+          <div class="ctl">
+            <label class="check">
+              <input type="checkbox" id="decRemove">
+              <span><b>解密成功后删除加密源文件</b><small>仅在明文成功写出后删除原加密文件。</small></span>
+            </label>
+          </div>
+        </div>
+        <div class="form-foot">
+          <span class="grow hint" style="margin:0">如密码错误，请先确认输入法状态与大写锁定。</span>
+          <button type="button" class="btn primary" id="decStart">开始解密</button>
+        </div>
+      </div>
+      <div class="progress" id="decProgress" hidden>
+        <div class="p-head"><span class="spinner"></span><span class="p-phase" id="decPhase">准备中…</span><span class="p-pct" id="decPct"></span></div>
+        <div class="bar"><i id="decBar"></i></div>
+        <div class="p-meta"><span id="decBytes"></span><span id="decTime"></span></div>
+        <div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="btn danger sm" id="decCancel">取消</button></div>
+      </div>
+      <div class="result" id="decResult" hidden></div>
+    </section>
+
+    <!-- ============ 校验 ============ -->
+    <section class="page" id="page-verify" hidden>
+      <div class="page-head">
+        <h1><span class="dot"></span>校验完整性</h1>
+        <p>使用凭据完整验证整个加密文件（不写出明文），确认文件未被篡改、截断或损坏。</p>
+      </div>
+      <div class="card">
+        <div class="row">
+          <label class="rl" for="verInput">加密文件</label>
+          <div class="ctl">
+            <div class="field">
+              <input type="text" id="verInput" class="selectable" spellcheck="false" autocomplete="off" placeholder="选择 .cbx2 / .cbx 文件，或直接输入完整路径">
+              <button type="button" class="btn" id="verPick">选择文件…</button>
+            </div>
+            <div class="file-meta" id="verInfo"></div>
+            <div class="hint" id="verLegacyNote" hidden>检测到旧版 CBX1 格式：仅支持使用密码解锁，不支持恢复记录与恢复密钥。</div>
+          </div>
+        </div>
+        <div class="row">
+          <label class="rl">解锁方式</label>
+          <div class="ctl">
+            <div class="seg" id="verMode">
+              <button type="button" data-mode="password">密码</button>
+              <button type="button" data-mode="recoveryFile">恢复记录文件</button>
+              <button type="button" data-mode="recoveryKey">恢复密钥</button>
+            </div>
+          </div>
+        </div>
+        <div id="verCreds">
+          <div data-cred="password">
+            <div class="row">
+              <label class="rl" for="verPwd">密码</label>
+              <div class="ctl">
+                <div class="field">
+                  <input type="password" id="verPwd" autocomplete="off" spellcheck="false" placeholder="请输入加密密码">
+                  <button type="button" class="btn eye" id="verPwdEye">显示</button>
+                </div>
+                <label class="check">
+                  <input type="checkbox" id="verAutoFallback" checked>
+                  <span><b>密码不正确时，自动尝试本机保存的恢复记录</b><small>仅当本机恢复目录中存在与此文件匹配的恢复记录时才会生效。</small></span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div data-cred="recoveryFile" hidden>
+            <div class="row">
+              <label class="rl" for="verRecFile">恢复记录文件</label>
+              <div class="ctl">
+                <div class="field">
+                  <input type="text" id="verRecFile" class="selectable" spellcheck="false" autocomplete="off" placeholder="选择 *.recovery.json 恢复记录或纯恢复密钥文件">
+                  <button type="button" class="btn" id="verRecFilePick">选择文件…</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div data-cred="recoveryKey" hidden>
+            <div class="row">
+              <label class="rl" for="verRecKey">恢复密钥</label>
+              <div class="ctl">
+                <textarea id="verRecKey" spellcheck="false" autocomplete="off" placeholder="粘贴恢复密钥，例如 XXXX-XXXX-XXXX-…（不区分大小写，可带连字符）"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="form-foot">
+          <span class="grow hint" style="margin:0">校验会读取整个文件并逐块验证认证标签。</span>
+          <button type="button" class="btn primary" id="verStart">开始校验</button>
+        </div>
+      </div>
+      <div class="progress" id="verProgress" hidden>
+        <div class="p-head"><span class="spinner"></span><span class="p-phase" id="verPhase">准备中…</span><span class="p-pct" id="verPct"></span></div>
+        <div class="bar"><i id="verBar"></i></div>
+        <div class="p-meta"><span id="verBytes"></span><span id="verTime"></span></div>
+        <div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="btn danger sm" id="verCancel">取消</button></div>
+      </div>
+      <div class="result" id="verResult" hidden></div>
+    </section>
+
+    <!-- ============ 查看信息 ============ -->
+    <section class="page" id="page-inspect" hidden>
+      <div class="page-head">
+        <h1><span class="dot"></span>查看加密文件信息</h1>
+        <p>读取加密文件的公开文件头；提供密码后还可查看受保护的元数据（原始文件名、大小与修改时间）。</p>
+      </div>
+      <div class="card">
+        <div class="row">
+          <label class="rl" for="insInput">加密文件</label>
+          <div class="ctl">
+            <div class="field">
+              <input type="text" id="insInput" class="selectable" spellcheck="false" autocomplete="off" placeholder="选择 .cbx2 / .cbx 文件，或直接输入完整路径">
+              <button type="button" class="btn" id="insPick">选择文件…</button>
+            </div>
+            <div class="file-meta" id="insInfo"></div>
+          </div>
+        </div>
+        <div class="row">
+          <label class="rl" for="insPwd">密码（可选）</label>
+          <div class="ctl">
+            <div class="field">
+              <input type="password" id="insPwd" autocomplete="off" spellcheck="false" placeholder="填写密码可查看加密的元数据；留空仅读取文件头">
+              <button type="button" class="btn eye" id="insPwdEye">显示</button>
+            </div>
+          </div>
+        </div>
+        <div class="form-foot">
+          <span class="grow hint" style="margin:0">读取文件头不需要密码；查看元数据需要正确的密码。</span>
+          <button type="button" class="btn primary" id="insStart">读取信息</button>
+        </div>
+      </div>
+      <div class="progress" id="insProgress" hidden>
+        <div class="p-head"><span class="spinner"></span><span class="p-phase" id="insPhase">正在读取…</span></div>
+      </div>
+      <div class="result" id="insResult" hidden></div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-mask" id="modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3 id="modalTitle">确认</h3>
+    <div class="m-body" id="modalMsg"></div>
+    <div class="m-actions">
+      <button type="button" class="btn" id="modalCancel">取消</button>
+      <button type="button" class="btn solid-danger" id="modalOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+/* ========================= 基础工具 ========================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function call(fn, ...args) {
+  try { return await fn(...args); }
+  catch (e) { throw new Error(String((e && e.message) || e)); }
+}
+function errText(e) { return String((e && e.message) || e); }
+
+let toastTimer = 0;
+function toast(msg, kind = 'ok') {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + kind;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = 'toast ' + kind; }, 2600);
+}
+async function copyText(text, okMsg = '已复制到剪贴板') {
+  try { await call(cbxCopy, String(text)); toast(okMsg, 'ok'); }
+  catch (e) { toast('复制失败：' + errText(e), 'bad'); }
+}
+async function openPath(p) {
+  try { await call(cbxOpen, p); } catch (e) { toast(errText(e), 'bad'); }
+}
+async function revealPath(p) {
+  try { await call(cbxReveal, p); } catch (e) { toast(errText(e), 'bad'); }
+}
+
+function fmtBytes(n) {
+  n = Number(n) || 0;
+  if (n < 1024) return n + ' B';
+  const u = ['KB', 'MB', 'GB', 'TB', 'PB'];
+  let i = -1;
+  do { n /= 1024; i++; } while (n >= 1024 && i < u.length - 1);
+  return (n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2)) + ' ' + u[i];
+}
+function fmtDur(ms) {
+  ms = Number(ms) || 0;
+  if (ms < 1000) return ms + ' 毫秒';
+  const s = ms / 1000;
+  if (s < 60) return s.toFixed(1) + ' 秒';
+  return Math.floor(s / 60) + ' 分 ' + Math.floor(s % 60) + ' 秒';
+}
+function fmtTime(unix) {
+  if (!unix) return '';
+  const d = new Date(unix * 1000);
+  const p = x => String(x).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+function dirOf(p) { const i = Math.max(p.lastIndexOf('\\'), p.lastIndexOf('/')); return i > 0 ? p.slice(0, i) : ''; }
+
+const profileLabel = p => ({ standard: '标准', strong: '强', custom: '自定义' }[p] || p);
+const algoLabel = s => ({ 'aes-256-gcm': 'AES-256-GCM', 'xchacha20-poly1305': 'XChaCha20-Poly1305' }[s] || s);
+const slotLabel = s => ({ password: '密码槽', recovery: '恢复槽' }[s] || s);
+function viaLabel(v) {
+  if (!v) return '';
+  if (v === 'password') return '密码';
+  if (v === 'recovery') return '恢复记录文件';
+  if (v === 'recoveryKey') return '恢复密钥';
+  if (String(v).startsWith('recovery-auto:')) return '本机恢复记录（密码失败后自动回退）';
+  return String(v);
+}
+
+function kvHtml(label, value, mono) {
+  return `<div class="kv"><div class="k">${esc(label)}</div><div class="v${mono ? ' mono' : ''}">${esc(value)}</div></div>`;
+}
+function renderResultError(el, title, msg) {
+  el.className = 'result err';
+  el.innerHTML = `<div class="r-head"><span class="r-ico">!</span><b>${esc(title)}</b></div><div class="r-msg">${esc(msg)}</div>`;
+  el.hidden = false;
+}
+function renderResultInfo(el, title, msg) {
+  el.className = 'result neutral';
+  el.innerHTML = `<div class="r-head"><span class="r-ico">i</span><b>${esc(title)}</b></div><div class="r-msg">${esc(msg || '')}</div>`;
+  el.hidden = false;
+}
+function setFormDisabled(scopeSel, disabled) {
+  $$(scopeSel + ' input, ' + scopeSel + ' select, ' + scopeSel + ' textarea, ' + scopeSel + ' button').forEach(el => { el.disabled = disabled; });
+}
+
+/* ========================= 页面切换 ========================= */
+const PAGE_META = {
+  encrypt: ['加密文件', '将任意文件加密为 CBX2 容器。文件内容与原始文件名都会受到认证加密保护。'],
+  decrypt: ['解密文件', '使用密码、恢复记录或恢复密钥，把 CBX2 / CBX1 加密文件还原为原始文件。'],
+  verify: ['校验完整性', '使用凭据完整验证整个加密文件（不写出明文），确认文件未被篡改、截断或损坏。'],
+  inspect: ['查看加密文件信息', '读取加密文件的公开文件头；提供密码后还可查看受保护的元数据（原始文件名、大小与修改时间）。']
+};
+function showPage(name) {
+  $$('.nav-item').forEach(b => b.classList.toggle('on', b.dataset.page === name));
+  $$('main .page').forEach(p => { p.hidden = (p.id !== 'page-' + name); });
+  $('main').scrollTop = 0;
+}
+$$('.nav-item').forEach(b => b.addEventListener('click', () => showPage(b.dataset.page)));
+
+/* ========================= 确认对话框 ========================= */
+function confirmDialog(title, message, okText, cancelText = '取消', danger = true) {
+  return new Promise(resolve => {
+    const mask = $('#modal'), ok = $('#modalOk'), cancel = $('#modalCancel');
+    $('#modalTitle').textContent = title;
+    $('#modalMsg').textContent = message;
+    ok.textContent = okText || '确定';
+    cancel.textContent = cancelText;
+    ok.className = 'btn ' + (danger ? 'solid-danger' : 'primary');
+    mask.hidden = false;
+    const done = v => {
+      mask.hidden = true;
+      ok.onclick = cancel.onclick = mask.onclick = null;
+      document.removeEventListener('keydown', onkey, true);
+      resolve(v);
+    };
+    const onkey = e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); }
+      else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); done(true); }
+    };
+    ok.onclick = () => done(true);
+    cancel.onclick = () => done(false);
+    mask.onclick = e => { if (e.target === mask) done(false); };
+    document.addEventListener('keydown', onkey, true);
+    ok.focus();
+  });
+}
+
+/* ========================= 小部件 ========================= */
+function wireEye(btnId, inputId) {
+  const b = $('#' + btnId), i = $('#' + inputId);
+  if (!b || !i) return;
+  b.addEventListener('click', () => {
+    const show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    b.textContent = show ? '隐藏' : '显示';
+  });
+}
+
+function setBars(barsId, textId, pwd) {
+  const bars = $('#' + barsId), text = $('#' + textId);
+  let score = 0;
+  if (pwd) {
+    if (pwd.length >= 8) score++;
+    if (pwd.length >= 12) score++;
+    if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) score++;
+    if (/\d/.test(pwd)) score++;
+    if (/[^A-Za-z0-9]/.test(pwd)) score++;
+    if (pwd.length < 8) score = 1;
+  }
+  bars.className = 'pw-bars s' + score;
+  $$('i', bars).forEach((el, idx) => el.classList.toggle('on', idx < score));
+  const labels = ['', '弱：长度不足 8 位，建议加长', '偏弱：建议混合大小写字母、数字与符号', '一般：可再加长或增加字符种类', '较强：能有效抵抗离线暴力破解', '强：非常扎实的密码'];
+  text.textContent = pwd ? (labels[score] || '') : '建议使用 12 位以上、包含大小写字母、数字与符号的密码';
+}
+
+/* 通用凭据面板（解密 / 校验共用） */
+function initCred(prefix, st) {
+  const box = $('#' + prefix + 'Mode');
+  const creds = $('#' + prefix + 'Creds');
+  function refresh() {
+    $$('button', box).forEach(b => b.classList.toggle('on', b.dataset.mode === st.mode));
+    $$('[data-cred]', creds).forEach(p => { p.hidden = p.dataset.cred !== st.mode; });
+  }
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    st.mode = b.dataset.mode;
+    refresh();
+  });
+  st.setFormat = fmt => {
+    const legacy = fmt === 'CBX1';
+    $$('button', box).forEach(b => { if (b.dataset.mode !== 'password') b.disabled = legacy; });
+    $('#' + prefix + 'LegacyNote').hidden = !legacy;
+    if (legacy && st.mode !== 'password') st.mode = 'password';
+    refresh();
+  };
+  $('#' + prefix + 'RecFilePick').addEventListener('click', async () => {
+    try {
+      const p = await call(cbxPickFile, 'recovery', '选择恢复记录文件', '');
+      if (p) $('#' + prefix + 'RecFile').value = p;
+    } catch (e) { toast(errText(e), 'bad'); }
+  });
+  wireEye(prefix + 'PwdEye', prefix + 'Pwd');
+  refresh();
+}
+
+/* 通用任务轮询：到终态时先清空 st.taskId，再回调 onSnap。 */
+function pollTask(st, id, onSnap) {
+  st.taskId = id; st.running = true;
+  const tick = async () => {
+    if (st.taskId !== id) return;
+    let snap;
+    try { snap = await call(cbxSnapshot, id); }
+    catch (e) { if (st.taskId !== id) return; st.taskId = null; st.running = false; onSnap({ status: 'error', error: errText(e) }); return; }
+    if (st.taskId !== id) return;
+    if (snap.status === 'running') { onSnap(snap); setTimeout(tick, 80); return; }
+    st.taskId = null; st.running = false;
+    onSnap(snap);
+  };
+  tick();
+}
+
+/* ========================= 加密 ========================= */
+const enc = { file: null, manualOutput: false, lastDefault: '', taskId: null, running: false };
+
+async function encDescribe(p) {
+  p = (p || '').trim();
+  const info = $('#encInfo');
+  if (!p) { enc.file = null; info.textContent = ''; info.className = 'file-meta'; return; }
+  try {
+    const d = await call(cbxDescribe, 'encrypt', p);
+    enc.file = d;
+    info.textContent = `${d.name} · ${fmtBytes(d.size)}`;
+    info.className = 'file-meta ok';
+    if (!enc.manualOutput) {
+      $('#encOutput').value = d.defaultOutput;
+      enc.lastDefault = d.defaultOutput;
+    }
+  } catch (e) {
+    enc.file = null;
+    info.textContent = '无法读取该文件：' + errText(e);
+    info.className = 'file-meta bad';
+  }
+}
+function encSetInput(path) { $('#encInput').value = path; encDescribe(path); }
+
+$('#encPick').addEventListener('click', async () => {
+  try { const p = await call(cbxPickFile, 'encrypt', '选择要加密的文件', ''); if (p) encSetInput(p); }
+  catch (e) { toast(errText(e), 'bad'); }
+});
+$('#encInput').addEventListener('change', e => encDescribe(e.target.value));
+$('#encOutput').addEventListener('input', e => { enc.manualOutput = e.target.value.trim() !== ''; });
+$('#encOutputPick').addEventListener('click', async () => {
+  const cur = $('#encOutput').value.trim();
+  const inp = $('#encInput').value.trim();
+  const startDir = cur ? dirOf(cur) : (inp ? dirOf(inp) : '');
+  const name = cur ? cur.slice(Math.max(cur.lastIndexOf('\\'), cur.lastIndexOf('/')) + 1) : '';
+  try {
+    const p = await call(cbxPickSave, '加密文件保存为', startDir, name, '.cbx2');
+    if (p) { $('#encOutput').value = p; enc.manualOutput = true; }
+  } catch (e) { toast(errText(e), 'bad'); }
+});
+$('#encPwd').addEventListener('input', e => setBars('encPwBars', 'encPwText', e.target.value));
+$('#encRecovery').addEventListener('change', e => { $('#encRecWrap').hidden = !e.target.checked; });
+$('#encRecDirPick').addEventListener('click', async () => {
+  try {
+    const cur = ($('#encRecDir').value.trim() || appInfo.defaultRecoveryDir || '');
+    const p = await call(cbxPickDir, '选择恢复记录保存目录', cur);
+    if (p) $('#encRecDir').value = p;
+  } catch (e) { toast(errText(e), 'bad'); }
+});
+
+function encBegin(id) {
+  setFormDisabled('#page-encrypt .card', true);
+  $('#encResult').hidden = true; $('#encResult').innerHTML = '';
+  const prog = $('#encProgress'); prog.hidden = false;
+  $('#encPhase').textContent = '准备中…'; $('#encPct').textContent = '';
+  $('#encBar').style.width = '0%'; $('#encBytes').textContent = ''; $('#encTime').textContent = '';
+  $('#encCancel').disabled = false;
+  pollTask(enc, id, encOnSnap);
+}
+function encOnSnap(snap) {
+  if (snap.status === 'running') {
+    const pct = snap.total > 0 ? Math.min(100, Math.floor(snap.done * 100 / snap.total)) : 0;
+    $('#encPhase').textContent = snap.phase || '处理中…';
+    $('#encPct').textContent = snap.total > 0 ? pct + '%' : '';
+    $('#encBar').style.width = (snap.total > 0 ? pct : 0) + '%';
+    $('#encBytes').textContent = snap.total > 0 ? `${fmtBytes(snap.done)} / ${fmtBytes(snap.total)}` : '';
+    $('#encTime').textContent = '已用时 ' + fmtDur(snap.elapsedMs);
+    return;
+  }
+  $('#encProgress').hidden = true;
+  setFormDisabled('#page-encrypt .card', false);
+  if (snap.status === 'done') encDone(snap.result);
+  else if (snap.status === 'cancelled') renderResultInfo($('#encResult'), '已取消加密', '任务已取消，没有生成输出文件。');
+  else renderResultError($('#encResult'), '加密失败', snap.error || '发生未知错误');
+}
+async function encSubmit(force) {
+  if (enc.running) return;
+  const input = $('#encInput').value.trim();
+  const output = $('#encOutput').value.trim();
+  const pwd = $('#encPwd').value, pwd2 = $('#encPwd2').value;
+  if (!input) { toast('请选择要加密的文件', 'bad'); $('#encInput').focus(); return; }
+  if (enc.file === null) { await encDescribe(input); }
+  if (!pwd) { toast('请输入密码', 'bad'); $('#encPwd').focus(); return; }
+  if (!pwd2) { toast('请再次输入密码以确认', 'bad'); $('#encPwd2').focus(); return; }
+  if (pwd !== pwd2) { toast('两次输入的密码不一致', 'bad'); $('#encPwd2').focus(); return; }
+  const params = {
+    input, output, password: pwd,
+    kdf: ($('#encKdfGrid input:checked') || {}).value || 'standard',
+    chunkSize: $('#encChunk').value,
+    recovery: $('#encRecovery').checked,
+    recoveryDir: $('#encRecDir').value.trim(),
+    removeSource: $('#encRemove').checked,
+    force: !!force
+  };
+  let res;
+  try { res = await call(cbxEncryptStart, params); }
+  catch (e) { toast(errText(e), 'bad'); return; }
+  if (res.needOverwrite) {
+    const ok = await confirmDialog('输出文件已存在', '目标位置已存在同名文件：\n' + res.output +
+      '\n\n继续将覆盖该文件（原文件内容将被替换），是否继续？', '覆盖并加密', '取消', true);
+    if (!ok) return;
+    return encSubmit(true);
+  }
+  encBegin(res.taskId);
+}
+$('#encStart').addEventListener('click', () => encSubmit(false));
+$('#encCancel').addEventListener('click', async () => {
+  if (!enc.taskId) return;
+  $('#encCancel').disabled = true;
+  try { await call(cbxCancel, enc.taskId); } catch (e) { toast(errText(e), 'bad'); }
+});
+
+function encDone(r) {
+  $('#encPwd').value = ''; $('#encPwd2').value = '';
+  setBars('encPwBars', 'encPwText', '');
+  const el = $('#encResult');
+  el.className = 'result ok';
+  let html = `<div class="r-head"><span class="r-ico">✓</span><b>加密完成</b></div>
+    <div class="kvs">
+      ${kvHtml('输出文件', r.output, true)}
+      ${kvHtml('文件大小', `${fmtBytes(r.fileSize)}（原始大小 ${fmtBytes(r.plainSize)}）`)}
+      ${kvHtml('格式', `CBX2 · ${fmtBytes(r.chunkSize)} 分块`)}
+      ${kvHtml('密钥派生', `Argon2id · ${profileLabel(r.kdf)}`)}
+      ${kvHtml('文件 ID', r.fileId, true)}
+    </div>`;
+  if (r.recovery) {
+    html += `<div class="notice warn"><b>请立即保存恢复密钥。</b>恢复密钥只显示这一次。任何持有恢复密钥或恢复记录的人，都可以在不知道密码的情况下解密此文件。</div>
+      <div class="keybox selectable">${esc(r.recoveryKey)}</div>
+      <div class="actions">
+        <button type="button" class="btn sm primary" id="encCopyKey">复制恢复密钥</button>
+        <button type="button" class="btn sm" id="encSaveKey">另存为文本文件…</button>
+        <button type="button" class="btn sm" id="encRevealRec">打开恢复记录所在位置</button>
+      </div>
+      <div class="kvs" style="margin-top:12px">
+        ${kvHtml('恢复记录文件', r.recoveryFile, true)}
+        ${kvHtml('恢复记录目录', r.recoveryDir, true)}
+      </div>`;
+  }
+  if (r.warning) html += `<div class="notice warn">${esc(r.warning)}</div>`;
+  html += `<div class="actions">
+      <button type="button" class="btn sm" id="encRevealOut">打开所在文件夹</button>
+      <button type="button" class="btn sm" id="encCopyOut">复制输出路径</button>
+      <button type="button" class="btn sm ghost" id="encAgain">加密其他文件</button>
+    </div>`;
+  el.innerHTML = html;
+  el.hidden = false;
+
+  $('#encRevealOut').onclick = () => revealPath(r.output);
+  $('#encCopyOut').onclick = () => copyText(r.output);
+  $('#encAgain').onclick = encReset;
+  if (r.recovery) {
+    $('#encCopyKey').onclick = () => copyText(r.recoveryKey, '恢复密钥已复制');
+    $('#encRevealRec').onclick = () => revealPath(r.recoveryFile);
+    $('#encSaveKey').onclick = async () => {
+      try {
+        const p = await call(cbxPickSave, '保存恢复密钥', dirOf(r.recoveryFile) || '', 'CBX恢复密钥.txt', '.txt');
+        if (!p) return;
+        const text = `CBX2 恢复密钥\n================\n加密文件：${r.output}\n文件 ID：${r.fileId}\n导出时间：${new Date().toLocaleString()}\n\n${r.recoveryKey}\n\n提示：请妥善保管本文件。任何拿到本文件的人都可以在不知道密码的情况下解密上述文件。\n`;
+        await call(cbxSaveText, p, text);
+        toast('恢复密钥已保存到：' + p, 'ok');
+      } catch (e) { toast(errText(e), 'bad'); }
+    };
+  }
+}
+function encReset() {
+  $('#encInput').value = ''; $('#encOutput').value = '';
+  $('#encPwd').value = ''; $('#encPwd2').value = '';
+  setBars('encPwBars', 'encPwText', '');
+  enc.file = null; enc.manualOutput = false; enc.lastDefault = '';
+  $('#encInfo').textContent = ''; $('#encInfo').className = 'file-meta';
+  $('#encResult').hidden = true; $('#encResult').innerHTML = '';
+}
+
+/* ========================= 解密 ========================= */
+const dec = { file: null, manualOutput: false, lastDefault: '', mode: 'password', taskId: null, running: false };
+initCred('dec', dec);
+
+async function decDescribe(p) {
+  p = (p || '').trim();
+  const info = $('#decInfo');
+  if (!p) { dec.file = null; info.textContent = ''; info.className = 'file-meta'; dec.setFormat(''); return; }
+  try {
+    const d = await call(cbxDescribe, 'cryptfile', p);
+    dec.file = d;
+    if (d.format) {
+      info.textContent = `${d.name} · ${fmtBytes(d.size)} · 检测到 ${d.format} 格式`;
+      info.className = 'file-meta ok';
+    } else {
+      info.textContent = `${d.name} · ${fmtBytes(d.size)} · 未检测到 CBX 文件头`;
+      info.className = 'file-meta bad';
+    }
+    dec.setFormat(d.format || '');
+    if (!dec.manualOutput) {
+      $('#decOutput').value = d.defaultOutput;
+      dec.lastDefault = d.defaultOutput;
+    }
+  } catch (e) {
+    dec.file = null;
+    info.textContent = '无法读取该文件：' + errText(e);
+    info.className = 'file-meta bad';
+    dec.setFormat('');
+  }
+}
+function decSetInput(path) { $('#decInput').value = path; decDescribe(path); }
+
+$('#decPick').addEventListener('click', async () => {
+  try { const p = await call(cbxPickFile, 'encrypted', '选择要解密的文件', ''); if (p) decSetInput(p); }
+  catch (e) { toast(errText(e), 'bad'); }
+});
+$('#decInput').addEventListener('change', e => decDescribe(e.target.value));
+$('#decOutput').addEventListener('input', e => { dec.manualOutput = e.target.value.trim() !== ''; });
+$('#decOutputPick').addEventListener('click', async () => {
+  const cur = $('#decOutput').value.trim();
+  const inp = $('#decInput').value.trim();
+  const startDir = cur ? dirOf(cur) : (inp ? dirOf(inp) : '');
+  const name = cur ? cur.slice(Math.max(cur.lastIndexOf('\\'), cur.lastIndexOf('/')) + 1) : '';
+  try {
+    const p = await call(cbxPickSave, '解密后的文件保存为', startDir, name, '');
+    if (p) { $('#decOutput').value = p; dec.manualOutput = true; }
+  } catch (e) { toast(errText(e), 'bad'); }
+});
+
+function decBegin(id) {
+  setFormDisabled('#page-decrypt .card', true);
+  $('#decResult').hidden = true; $('#decResult').innerHTML = '';
+  $('#decProgress').hidden = false;
+  $('#decPhase').textContent = '准备中…'; $('#decPct').textContent = '';
+  $('#decBar').style.width = '0%'; $('#decBytes').textContent = ''; $('#decTime').textContent = '';
+  $('#decCancel').disabled = false;
+  pollTask(dec, id, decOnSnap);
+}
+function decOnSnap(snap) {
+  if (snap.status === 'running') {
+    const pct = snap.total > 0 ? Math.min(100, Math.floor(snap.done * 100 / snap.total)) : 0;
+    $('#decPhase').textContent = snap.phase || '处理中…';
+    $('#decPct').textContent = snap.total > 0 ? pct + '%' : '';
+    $('#decBar').style.width = (snap.total > 0 ? pct : 0) + '%';
+    $('#decBytes').textContent = snap.total > 0 ? `${fmtBytes(snap.done)} / ${fmtBytes(snap.total)}` : '';
+    $('#decTime').textContent = '已用时 ' + fmtDur(snap.elapsedMs);
+    return;
+  }
+  $('#decProgress').hidden = true;
+  setFormDisabled('#page-decrypt .card', false);
+  if (snap.status === 'done') decDone(snap.result);
+  else if (snap.status === 'cancelled') renderResultInfo($('#decResult'), '已取消解密', '任务已取消，没有生成输出文件。');
+  else renderResultError($('#decResult'), '解密失败', snap.error || '发生未知错误');
+}
+async function decSubmit(force) {
+  if (dec.running) return;
+  const input = $('#decInput').value.trim();
+  const output = $('#decOutput').value.trim();
+  if (!input) { toast('请选择要解密的文件', 'bad'); $('#decInput').focus(); return; }
+  const params = { input, output, mode: dec.mode, password: '', recoveryFile: '', recoveryKey: '', autoFallback: false, removeSource: $('#decRemove').checked, force: !!force };
+  if (dec.mode === 'password') {
+    params.password = $('#decPwd').value;
+    if (!params.password) { toast('请输入密码', 'bad'); $('#decPwd').focus(); return; }
+    params.autoFallback = $('#decAutoFallback').checked;
+  } else if (dec.mode === 'recoveryFile') {
+    params.recoveryFile = $('#decRecFile').value.trim();
+    if (!params.recoveryFile) { toast('请选择恢复记录文件', 'bad'); return; }
+  } else {
+    params.recoveryKey = $('#decRecKey').value.trim();
+    if (!params.recoveryKey) { toast('请输入恢复密钥', 'bad'); $('#decRecKey').focus(); return; }
+  }
+  let res;
+  try { res = await call(cbxDecryptStart, params); }
+  catch (e) { toast(errText(e), 'bad'); return; }
+  if (res.needOverwrite) {
+    const ok = await confirmDialog('输出文件已存在', '目标位置已存在同名文件：\n' + res.output +
+      '\n\n继续将覆盖该文件，是否继续？', '覆盖并解密', '取消', true);
+    if (!ok) return;
+    return decSubmit(true);
+  }
+  decBegin(res.taskId);
+}
+$('#decStart').addEventListener('click', () => decSubmit(false));
+$('#decCancel').addEventListener('click', async () => {
+  if (!dec.taskId) return;
+  $('#decCancel').disabled = true;
+  try { await call(cbxCancel, dec.taskId); } catch (e) { toast(errText(e), 'bad'); }
+});
+
+function decDone(r) {
+  $('#decPwd').value = '';
+  const el = $('#decResult');
+  el.className = 'result ok';
+  let html = `<div class="r-head"><span class="r-ico">✓</span><b>解密完成</b></div>
+    <div class="kvs">
+      ${kvHtml('输出文件', r.output, true)}
+      ${kvHtml('原始文件名', r.originalName || '（未记录）')}
+      ${kvHtml('文件大小', fmtBytes(r.size))}
+      ${kvHtml('格式', r.format)}
+      ${kvHtml('解锁方式', viaLabel(r.unlockedWith))}
+    </div>`;
+  if (r.warning) html += `<div class="notice warn">${esc(r.warning)}</div>`;
+  html += `<div class="actions">
+      <button type="button" class="btn sm" id="decRevealOut">打开所在文件夹</button>
+      <button type="button" class="btn sm" id="decOpenOut">打开文件</button>
+      <button type="button" class="btn sm" id="decCopyOut">复制输出路径</button>
+      <button type="button" class="btn sm ghost" id="decAgain">解密其他文件</button>
+    </div>`;
+  el.innerHTML = html;
+  el.hidden = false;
+  $('#decRevealOut').onclick = () => revealPath(r.output);
+  $('#decOpenOut').onclick = () => openPath(r.output);
+  $('#decCopyOut').onclick = () => copyText(r.output);
+  $('#decAgain').onclick = decReset;
+}
+function decReset() {
+  $('#decInput').value = ''; $('#decOutput').value = '';
+  $('#decPwd').value = ''; $('#decRecFile').value = ''; $('#decRecKey').value = '';
+  dec.file = null; dec.manualOutput = false; dec.lastDefault = '';
+  $('#decInfo').textContent = ''; $('#decInfo').className = 'file-meta';
+  dec.setFormat('');
+  $('#decResult').hidden = true; $('#decResult').innerHTML = '';
+}
+
+/* ========================= 校验 ========================= */
+const ver = { file: null, mode: 'password', taskId: null, running: false };
+initCred('ver', ver);
+
+async function verDescribe(p) {
+  p = (p || '').trim();
+  const info = $('#verInfo');
+  if (!p) { ver.file = null; info.textContent = ''; info.className = 'file-meta'; ver.setFormat(''); return; }
+  try {
+    const d = await call(cbxDescribe, 'cryptfile', p);
+    ver.file = d;
+    if (d.format) {
+      info.textContent = `${d.name} · ${fmtBytes(d.size)} · 检测到 ${d.format} 格式`;
+      info.className = 'file-meta ok';
+    } else {
+      info.textContent = `${d.name} · ${fmtBytes(d.size)} · 未检测到 CBX 文件头`;
+      info.className = 'file-meta bad';
+    }
+    ver.setFormat(d.format || '');
+  } catch (e) {
+    ver.file = null;
+    info.textContent = '无法读取该文件：' + errText(e);
+    info.className = 'file-meta bad';
+    ver.setFormat('');
+  }
+}
+function verSetInput(path) { $('#verInput').value = path; verDescribe(path); }
+
+$('#verPick').addEventListener('click', async () => {
+  try { const p = await call(cbxPickFile, 'encrypted', '选择要校验的加密文件', ''); if (p) verSetInput(p); }
+  catch (e) { toast(errText(e), 'bad'); }
+});
+$('#verInput').addEventListener('change', e => verDescribe(e.target.value));
+
+function verBegin(id) {
+  setFormDisabled('#page-verify .card', true);
+  $('#verResult').hidden = true; $('#verResult').innerHTML = '';
+  $('#verProgress').hidden = false;
+  $('#verPhase').textContent = '准备中…'; $('#verPct').textContent = '';
+  $('#verBar').style.width = '0%'; $('#verBytes').textContent = ''; $('#verTime').textContent = '';
+  $('#verCancel').disabled = false;
+  pollTask(ver, id, verOnSnap);
+}
+function verOnSnap(snap) {
+  if (snap.status === 'running') {
+    const pct = snap.total > 0 ? Math.min(100, Math.floor(snap.done * 100 / snap.total)) : 0;
+    $('#verPhase').textContent = snap.phase || '处理中…';
+    $('#verPct').textContent = snap.total > 0 ? pct + '%' : '';
+    $('#verBar').style.width = (snap.total > 0 ? pct : 0) + '%';
+    $('#verBytes').textContent = snap.total > 0 ? `${fmtBytes(snap.done)} / ${fmtBytes(snap.total)}` : '';
+    $('#verTime').textContent = '已用时 ' + fmtDur(snap.elapsedMs);
+    return;
+  }
+  $('#verProgress').hidden = true;
+  setFormDisabled('#page-verify .card', false);
+  if (snap.status === 'done') verDone(snap.result);
+  else if (snap.status === 'cancelled') renderResultInfo($('#verResult'), '已取消校验', '校验未完成。');
+  else renderResultError($('#verResult'), '校验失败', snap.error || '发生未知错误');
+}
+async function verSubmit() {
+  if (ver.running) return;
+  const input = $('#verInput').value.trim();
+  if (!input) { toast('请选择要校验的文件', 'bad'); $('#verInput').focus(); return; }
+  const params = { input, mode: ver.mode, password: '', recoveryFile: '', recoveryKey: '', autoFallback: false };
+  if (ver.mode === 'password') {
+    params.password = $('#verPwd').value;
+    if (!params.password) { toast('请输入密码', 'bad'); $('#verPwd').focus(); return; }
+    params.autoFallback = $('#verAutoFallback').checked;
+  } else if (ver.mode === 'recoveryFile') {
+    params.recoveryFile = $('#verRecFile').value.trim();
+    if (!params.recoveryFile) { toast('请选择恢复记录文件', 'bad'); return; }
+  } else {
+    params.recoveryKey = $('#verRecKey').value.trim();
+    if (!params.recoveryKey) { toast('请输入恢复密钥', 'bad'); $('#verRecKey').focus(); return; }
+  }
+  let res;
+  try { res = await call(cbxVerifyStart, params); }
+  catch (e) { toast(errText(e), 'bad'); return; }
+  verBegin(res.taskId);
+}
+$('#verStart').addEventListener('click', verSubmit);
+$('#verCancel').addEventListener('click', async () => {
+  if (!ver.taskId) return;
+  $('#verCancel').disabled = true;
+  try { await call(cbxCancel, ver.taskId); } catch (e) { toast(errText(e), 'bad'); }
+});
+
+function verDone(r) {
+  $('#verPwd').value = '';
+  const el = $('#verResult');
+  el.className = 'result ok';
+  let rows = kvHtml('结果', '校验通过：文件完整，未被篡改') +
+    kvHtml('原始文件名', r.originalName || '（未记录）') +
+    kvHtml('原始大小', fmtBytes(r.size)) +
+    kvHtml('格式', r.format);
+  if (r.chunks) rows += kvHtml('数据块数', String(r.chunks));
+  rows += kvHtml('解锁方式', viaLabel(r.unlockedWith));
+  el.innerHTML = `<div class="r-head"><span class="r-ico">✓</span><b>完整性校验通过</b></div>
+    <div class="kvs">${rows}</div>
+    <div class="actions">
+      <button type="button" class="btn sm" id="verReveal">打开所在文件夹</button>
+      <button type="button" class="btn sm ghost" id="verAgain">校验其他文件</button>
+    </div>`;
+  el.hidden = false;
+  $('#verReveal').onclick = () => revealPath($('#verInput').value.trim());
+  $('#verAgain').onclick = () => {
+    $('#verInput').value = ''; $('#verPwd').value = ''; $('#verRecFile').value = ''; $('#verRecKey').value = '';
+    ver.file = null; ver.setFormat('');
+    $('#verInfo').textContent = ''; $('#verInfo').className = 'file-meta';
+    el.hidden = true; el.innerHTML = '';
+  };
+}
+
+/* ========================= 查看信息 ========================= */
+const ins = { running: false };
+wireEye('insPwdEye', 'insPwd');
+
+function runToCompletion(id) {
+  return new Promise((resolve, reject) => {
+    const tick = async () => {
+      try {
+        const s = await call(cbxSnapshot, id);
+        if (s.status === 'running') setTimeout(tick, 80); else resolve(s);
+      } catch (e) { reject(e); }
+    };
+    tick();
+  });
+}
+$('#insPick').addEventListener('click', async () => {
+  try { const p = await call(cbxPickFile, 'encrypted', '选择要查看的加密文件', ''); if (p) { $('#insInput').value = p; insDescribe(p); } }
+  catch (e) { toast(errText(e), 'bad'); }
+});
+async function insDescribe(p) {
+  p = (p || '').trim();
+  const info = $('#insInfo');
+  if (!p) { info.textContent = ''; info.className = 'file-meta'; return; }
+  try {
+    const d = await call(cbxDescribe, 'cryptfile', p);
+    if (d.format) { info.textContent = `${d.name} · ${fmtBytes(d.size)} · ${d.format}`; info.className = 'file-meta ok'; }
+    else { info.textContent = `${d.name} · ${fmtBytes(d.size)} · 未检测到 CBX 文件头`; info.className = 'file-meta bad'; }
+  } catch (e) { info.textContent = '无法读取该文件：' + errText(e); info.className = 'file-meta bad'; }
+}
+$('#insInput').addEventListener('change', e => insDescribe(e.target.value));
+
+$('#insStart').addEventListener('click', async () => {
+  if (ins.running) return;
+  const input = $('#insInput').value.trim();
+  if (!input) { toast('请选择要查看的文件', 'bad'); $('#insInput').focus(); return; }
+  const pwd = $('#insPwd').value;
+  ins.running = true;
+  $('#insStart').disabled = true;
+  const prog = $('#insProgress'), el = $('#insResult');
+  prog.hidden = false; el.hidden = true; el.innerHTML = '';
+  $('#insPhase').textContent = '正在读取文件头…';
+  try {
+    const r1 = await call(cbxInspectStart, { input });
+    const s1 = await runToCompletion(r1.taskId);
+    if (s1.status !== 'done') { renderResultError(el, '查看失败', s1.error || '读取文件失败'); return; }
+    let res = s1.result, metaWarn = '';
+    if (pwd) {
+      $('#insPhase').textContent = '正在验证密码并读取加密元数据…';
+      try {
+        const r2 = await call(cbxInspectStart, { input, password: pwd });
+        const s2 = await runToCompletion(r2.taskId);
+        if (s2.status === 'done') res = s2.result; else metaWarn = s2.error || '密码不正确。';
+      } catch (e) { metaWarn = errText(e); }
+    }
+    insDone(res, metaWarn);
+  } catch (e) {
+    renderResultError($('#insResult'), '查看失败', errText(e));
+  } finally {
+    ins.running = false; $('#insStart').disabled = false; prog.hidden = true;
+  }
+});
+
+function insDone(r, metaWarn) {
+  const el = $('#insResult');
+  el.className = 'result ok';
+  const rows = [];
+  rows.push(kvHtml('文件格式', `${r.format}（版本 ${r.version}）`));
+  rows.push(kvHtml('加密算法', algoLabel(r.aead)));
+  rows.push(kvHtml('密钥派生', `Argon2id · ${profileLabel(r.profile)}（时间 ${r.argonTime} · 内存 ${r.argonMemKiB >= 1024 ? (r.argonMemKiB / 1024) + ' MB' : r.argonMemKiB + ' KB'} · 并行度 ${r.argonPar}）`));
+  rows.push(kvHtml('分块大小', fmtBytes(r.chunkSize)));
+  if (r.plainSize !== undefined && r.plainSize !== null) rows.push(kvHtml('原始大小', fmtBytes(r.plainSize)));
+  rows.push(kvHtml('加密文件大小', fmtBytes(r.fileSize)));
+  rows.push(kvHtml('数据块数', String(r.chunks)));
+  if (r.fileId) rows.push(kvHtml('文件 ID', r.fileId, true));
+  if (r.format === 'CBX2') {
+    const types = (r.slotTypes || []).map(slotLabel).join('、');
+    rows.push(kvHtml('密钥槽', `${r.slots} 个${types ? '（' + types + '）' : ''}`));
+  } else {
+    rows.push(kvHtml('密钥槽', '密码（旧版 CBX1 格式）'));
+  }
+  if (r.meta) {
+    rows.push(kvHtml('原始文件名', r.meta.name || '（未记录）'));
+    rows.push(kvHtml('原始大小', fmtBytes(r.meta.size)));
+    if (r.meta.mtime) rows.push(kvHtml('修改时间', fmtTime(r.meta.mtime)));
+  }
+  let html = `<div class="r-head"><span class="r-ico">✓</span><b>文件信息</b></div><div class="kvs">${rows.join('')}</div>`;
+  if (metaWarn) html += `<div class="notice warn">未能读取加密元数据：${esc(metaWarn)} 以上仅为文件头公开信息。</div>`;
+  else if (!r.meta) html += `<div class="notice info">未提供密码（或密码为空），仅显示文件头公开信息。填写密码后可查看加密的元数据，例如原始文件名。</div>`;
+  el.innerHTML = html;
+  el.hidden = false;
+}
+
+/* ========================= 启动与全局保护 ========================= */
+let appInfo = { version: '', defaultRecoveryDir: '' };
+
+// 防止把文件拖进窗口时 WebView 直接导航走（页面是内嵌的，导航后无法返回）。
+document.addEventListener('dragover', e => { e.preventDefault(); });
+document.addEventListener('drop', e => { e.preventDefault(); });
+// 页面内容驻留在内存中，刷新会导致空白，因此拦截刷新快捷键。
+document.addEventListener('keydown', e => {
+  if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'r' || e.key === 'R'))) {
+    e.preventDefault();
+  }
+});
+
+(async function boot() {
+  wireEye('encPwdEye', 'encPwd');
+  wireEye('encPwd2Eye', 'encPwd2');
+  try {
+    appInfo = await call(cbxInfo);
+    $('#appVer').textContent = 'v' + (appInfo.version || '');
+    $('#appRecDir').textContent = appInfo.defaultRecoveryDir || '—';
+  } catch (e) {
+    toast('初始化失败：' + errText(e), 'bad');
+  }
+})();
+</script>
+</body>
+</html>
